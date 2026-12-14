@@ -28,6 +28,14 @@ If the CLI is not installed, see: https://docs.databricks.com/dev-tools/cli/inst
 - Preserve the medallion flow: Bronze ingests source records; Silver applies validation, standardisation, privacy controls, and CDC; add Gold models only when requested.
 - Keep schemas and shared logic in the Python package rather than duplicating them across notebooks. Avoid unrelated edits and generated deployment artifacts.
 
+### Code reuse and best practices
+
+- Follow “write once, use many”: put reusable schemas, validation rules, and helper functions in the shared Python package and import them where needed instead of copying logic.
+- Keep functions focused and transformations straightforward. Extract shared logic when it is genuinely reused; avoid abstractions that make notebook flow harder to follow.
+- Make configuration explicit and environment-driven. Do not hardcode workspace-specific paths, catalogs, secrets, or credentials.
+- Handle errors and invalid records visibly using project-standard logging, quarantine tables, or pipeline expectations. Do not silently swallow exceptions or discard data.
+- Add or update focused tests when behavior changes, and keep documentation consistent with the implementation.
+
 ### Data and privacy
 
 - Treat source files and schemas as explicit contracts. Preserve source metadata in Bronze and use persistent Auto Loader checkpoints.
@@ -45,4 +53,4 @@ If the CLI is not installed, see: https://docs.databricks.com/dev-tools/cli/inst
 
 - Use Black to format Python scripts.
 - Use isort to sort imports.
-- Use snake_case for Python variables functions, and modules.
+- Use snake_case for Python variables, functions, and modules.
