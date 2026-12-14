@@ -1,0 +1,83 @@
+resources:
+  jobs:
+    parent_orchestrator:
+      name: parent_orchestrator
+
+      tasks:
+        - task_key: ingest_contacts
+          max_retries: ${var.orchestrator_task_retries}
+          run_job_task:
+            job_id: ${resources.jobs.ingest_contacts.id}
+
+        - task_key: ingest_learners
+          max_retries: ${var.orchestrator_task_retries}
+          run_job_task:
+            job_id: ${resources.jobs.ingest_learners.id}
+
+        - task_key: ingest_sessions
+          max_retries: ${var.orchestrator_task_retries}
+          run_job_task:
+            job_id: ${resources.jobs.ingest_sessions.id}
+
+        - task_key: silver_learners
+          max_retries: ${var.orchestrator_task_retries}
+          depends_on:
+            - task_key: ingest_learners
+            - task_key: enforce_pii_masking
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.silver_learners_pipeline.id}
+            full_refresh: false
+
+        - task_key: silver_contacts
+          max_retries: ${var.orchestrator_task_retries}
+          depends_on:
+            - task_key: ingest_contacts
+            - task_key: silver_sessions
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.silver_contacts_pipeline.id}
+            full_refresh: false
+
+        - task_key: silver_sessions
+          max_retries: ${var.orchestrator_task_retries}
+          depends_on:
+            - task_key: ingest_sessions
+            - task_key: silver_learners
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.silver_sessions_pipeline.id}
+            full_refresh: false
+
+        - task_key: gold_modelling
+          max_retries: ${var.orchestrator_task_retries}
+          depends_on:
+            - task_key: silver_contacts
+            - task_key: silver_learners
+            - task_key: silver_sessions
+          pipeline_task:
+            pipeline_id: ${resources.pipelines.gold_modelling_pipeline.id}
+            full_refresh: false
+
+        - task_key: enforce_pii_masking
+          max_retries: ${var.orchestrator_task_retries}
+          depends_on:
+             - task_key: ingest_contacts
+             - task_key: ingest_learners
+             - task_key: ingest_sessions
+          notebook_task:
+            notebook_path: ../../src/governance/pii_masking.py
+            source: WORKSPACE
+          environment_key: Default
+
+      queue:
+        enabled: true
+
+      max_concurrent_runs: 1
+
+      environments:
+        - environment_key: Default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../../dist/*.whl
+
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: ${workspace.root_path}/assets/jobs
