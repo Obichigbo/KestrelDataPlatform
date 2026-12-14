@@ -39,3 +39,10 @@ If the CLI is not installed, see: https://docs.databricks.com/dev-tools/cli/inst
 - For Python changes, run the smallest relevant tests, then `uv run pytest` when practical. Tests use Databricks Connect and may require workspace authentication and compute; report clearly if they could not be run.
 - Validate bundle changes with `databricks bundle validate --target dev` before deployment. Use the existing `dev` and `prod` targets; never deploy to production unless explicitly requested.
 - Update directly related documentation when behavior, configuration, or operational steps change. Do not claim a pipeline or test succeeded without executing it.
+
+
+### Python style
+
+- Use Black to format Python scripts.
+- Use isort to sort imports.
+- Use snake_case for Python variables functions, and modules.
