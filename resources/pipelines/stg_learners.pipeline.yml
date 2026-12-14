@@ -1,0 +1,27 @@
+resources:
+  pipelines:
+    silver_learners_pipeline:
+      name: silver_learners
+      parent_path: ${workspace.root_path}/assets/pipelines
+
+      catalog: ${var.catalog}
+      schema: silver${var.schema_suffix}
+
+      serverless: true
+      continuous: false
+      photon: true
+
+      environment:
+        dependencies:
+          - ../../dist/*.whl
+
+      libraries:
+        - file:
+            path: ../../src/KestrelDataPlatform_etl/transformations/silver/learners.py
+
+      configuration:
+        source_catalog: ${var.catalog}
+        source_schema: bronze${var.schema_suffix}
+        pipelines.maxFlowRetryAttempts: "${var.pipeline_flow_retries}"
+        pipelines.numUpdateRetryAttempts: "${var.pipeline_update_retries}"
+        spark.sql.session.timeZone: UTC

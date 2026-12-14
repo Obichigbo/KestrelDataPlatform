@@ -1,0 +1,13 @@
+## Exercise B1: Productionising to `kl_prod`
+
+- **Repository & Deployment Layout:** 
+I will keep a single monorepo with branch protection on main. Pull requests must pass pytest, pass databricks bundle validate, and receive peer approval before merging. Once merged, GitHub Actions deploys the bundle to dedicated, locked_down workspace path within the prod databricks workspace which will target the kl_prod catalog.
+Developers work on feature branches and deploy to the dev Databricks workspace using personal credentials. To prevent collissions schemas will be suffixed with the developer's shortname.
+A deployment service principal (authenticated via OAuth workload identity federation in GitHub Actions) to deploy resources - eliminating static long-lived PATs. A runtime service principal (run_as) to execute jobs and pipelines with least-privilege Unity Catalog grants.
+I Would implement secret-backed authentication, token-based pagination, rate-limit handling, bounded exponential backoff and immutable response landing.
+
+- **Identity and access contro:** Manage Unity Catalog grants declaratively as Infrastructure-as-Code (using Pulumi/Terraform with version-controlled JSON  environment grant configs)on all securable so every production deployment reconciles permissions automatically. In the absence of IAC tools like terraform/ pulumi, a job can be scheduled to run daily with script defining permissions on each assets.  At the bundle level, reserve CAN_MANAGE on deployed jobs and pipelines strictly for the deployment/runtime service principals/ platform admin, while limiting engineers to CAN_VIEW so they can inspect run logs without modifying production resources. Humans have no write access to kl_prod data or workspace files; all changes go through CI/CD, and analysts get read-only (SELECT) access to approved Gold tables.
+
+- **Orchestration & Scheduling:** In kl_prod, I would decouple these into independent jobs and pipelines since the sources have arrive at different cadences. Schedule them using cron triggers alongside downstream pipeline/job dependencies (or event-driven triggers), enforcing 1 max_concurrent_runs, stop auto task retries. Extend the ingestion Lakeflow jobs to run validation and reconciliation checks while keeping persistent Auto Loader checkpoints intact
+
+- **Alerting:** Set up Lakeflow job notifications (email/ Teams/ Slack) for task failures, slow runtimes, data qaulity and failed reconciliation checks. Add independent freshness monitors alerts if no successful run completes within expected timeframe, or if incoming source data lags behind during expected delivery windows.

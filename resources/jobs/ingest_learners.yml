@@ -1,0 +1,39 @@
+resources:
+  jobs:
+    ingest_learners:
+      name: Ingest Learners
+
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+
+        - name: schema
+          default: bronze${var.schema_suffix}
+
+      tasks:
+        - task_key: load_learners
+
+          max_retries: ${var.task_retries}
+          min_retry_interval_millis: 60000
+          retry_on_timeout: false
+          timeout_seconds: 900
+          
+          notebook_task:
+            notebook_path: ../../src/KestrelDataPlatform_etl/transformations/bronze/load_learners.py
+            source: WORKSPACE
+          environment_key: Default
+
+      queue:
+        enabled: true
+
+      max_concurrent_runs: 1
+
+      environments:
+        - environment_key: Default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../../dist/*.whl
+
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: ${workspace.root_path}/assets/jobs

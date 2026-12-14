@@ -1,0 +1,27 @@
+resources:
+  pipelines:
+    gold_modelling_pipeline:
+      name: gold_modelling
+      parent_path: ${workspace.root_path}/assets/pipelines
+
+      catalog: ${var.catalog}
+      schema: gold${var.schema_suffix}
+
+      serverless: true
+      continuous: false
+      photon: true
+
+      environment:
+        dependencies:
+          - ../../dist/*.whl
+
+      libraries:
+        - file:
+            path: ../../src/KestrelDataPlatform_etl/transformations/gold/gold_model.py
+
+      configuration:
+        source_catalog: ${var.catalog}
+        source_schema: silver${var.schema_suffix}
+        pipelines.maxFlowRetryAttempts: "${var.pipeline_flow_retries}"
+        pipelines.numUpdateRetryAttempts: "${var.pipeline_update_retries}"
+        spark.sql.session.timeZone: UTC
